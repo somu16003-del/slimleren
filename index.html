@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head> <!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SlimLeren - Jouw Huiswerk Hulp</title>
+    <link rel="manifest" href="manifest.json">
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SlimLeren - Jouw Huiswerk Hulp</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4; /* Light green background */
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.5s; }
+
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop { animation: pop 0.3s ease-out forwards; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .float { animation: float 3s ease-in-out infinite; }
+
+        .hidden { display: none !important; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        .avatar-svg {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen w-screen flex flex-col">
+
+    <!-- Confetti Overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Global Toast Message -->
+    <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none hidden">
+        <span id="toast-msg">Bericht</span>
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app-container" class="w-full h-full flex flex-col relative overflow-hidden hidden">
+        
+        <!-- Navbar -->
+        <header class="w-full bg-white shadow-sm p-4 flex justify-between items-center z-10 glass-panel">
+            <div class="flex items-center gap-3">
+                <div class="bg-green-500 text-white p-2 rounded-xl flex items-center justify-center">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-green-600 tracking-tight">SlimLeren</h1>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="bg-yellow-100 text-yellow-700 px-4 py-1.5 rounded-full font-bold flex items-center gap-2 shadow-sm border border-yellow-200 cursor-pointer hover:bg-yellow-200 transition" onclick="showScreen('avatar-screen')">
+                    <i class="fa-solid fa-star text-yellow-500"></i>
+                    <span id="nav-points">0</span> pt
+                </div>
+                <button onclick="logout()" class="text-gray-500 hover:text-red-500 transition">
+                    <i class="fa-solid fa-sign-out-alt text-xl"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Screen Area -->
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 relative">
+            
+            <!-- Dashboard Screen -->
+            <div id="dashboard-screen" class="max-w-4xl mx-auto space-y-8 screen-view">
+                <div class="bg-gradient-to-r from-green-400 to-blue-500 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 opacity-10">
+                        <i class="fa-solid fa-lightbulb text-9xl"></i>
+                    </div>
+                    <div class="z-10">
+                        <h2 class="text-3xl sm:text-4xl font-bold mb-2">Welkom terug, <span id="user-display-name">Student</span>!</h2>
+                        <p class="text-green-50 text-lg mb-4">Klaar om je hersens te trainen? Je zit in niveau <span id="user-display-level" class="font-bold">...</span>.</p>
+                        <button onclick="showScreen('scanner-screen')" class="bg-white text-blue-600 px-6 py-3 rounded-full font-bold shadow-md hover:bg-gray-50 transition flex items-center gap-2">
+                            <i class="fa-solid fa-camera"></i> Huiswerk Scannen
+                        </button>
+                    </div>
+                    <div class="z-10 bg-white/20 p-4 rounded-2xl backdrop-blur-sm cursor-pointer hover:bg-white/30 transition flex flex-col items-center" onclick="showScreen('avatar-screen')">
+                        <div id="dash-avatar-container" class="w-24 h-24 bg-white rounded-full p-2 shadow-inner mb-2 flex items-center justify-center">
+                            <!-- SVG Avatar Injected Here -->
+                        </div>
+                        <span class="text-sm font-bold bg-white/30 px-3 py-1 rounded-full">Wijzig Avatar</span>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-calculator text-blue-500"></i> Wiskunde Oefenen</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <button onclick="startExercise('math', 'plus')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group">
+                            <div class="text-3xl text-blue-400 group-hover:text-blue-600 mb-2"><i class="fa-solid fa-plus"></i></div>
+                            <div class="font-bold text-gray-700">Optellen</div>
+                        </button>
+                        <button onclick="startExercise('math', 'min')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group">
+                            <div class="text-3xl text-red-400 group-hover:text-red-600 mb-2"><i class="fa-solid fa-minus"></i></div>
+                            <div class="font-bold text-gray-700">Aftrekken</div>
+                        </button>
+                        <button onclick="startExercise('math', 'keer')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group">
+                            <div class="text-3xl text-purple-400 group-hover:text-purple-600 mb-2"><i class="fa-solid fa-xmark"></i></div>
+                            <div class="font-bold text-gray-700">Vermenigvuldigen</div>
+                        </button>
+                        <button onclick="startExercise('math', 'breuken')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group">
+                            <div class="text-3xl text-orange-400 group-hover:text-orange-600 mb-2"><i class="fa-solid fa-divide"></i></div>
+                            <div class="font-bold text-gray-700">Breuken</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-700 mb-4 flex items-center gap-2"><i class="fa-solid fa-book text-orange-500"></i> Nederlands Oefenen</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <button onclick="startExercise('nl', 'spelling')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group flex items-center gap-4">
+                            <div class="text-3xl text-orange-400 group-hover:text-orange-600 bg-orange-50 p-4 rounded-xl"><i class="fa-solid fa-spell-check"></i></div>
+                            <div class="text-left">
+                                <div class="font-bold text-gray-700 text-lg">Spelling & Werkwoorden</div>
+                                <div class="text-sm text-gray-500">D/T, dt-fouten voorkomen</div>
+                            </div>
+                        </button>
+                        <button onclick="startExercise('nl', 'woordenschat')" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-1 transition text-center group flex items-center gap-4">
+                            <div class="text-3xl text-teal-400 group-hover:text-teal-600 bg-teal-50 p-4 rounded-xl"><i class="fa-solid fa-language"></i></div>
+                            <div class="text-left">
+                                <div class="font-bold text-gray-700 text-lg">Woordenschat</div>
+                                <div class="text-sm text-gray-500">Moeilijke woorden en betekenis</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercise Screen -->
+            <div id="exercise-screen" class="max-w-3xl mx-auto screen-view hidden pt-8">
+                <button onclick="showScreen('dashboard-screen')" class="text-gray-500 hover:text-gray-800 mb-6 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Terug naar overzicht
+                </button>
+                
+                <div class="bg-white rounded-3xl shadow-lg p-8 sm:p-12 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gray-100">
+                        <div id="exercise-progress" class="h-full bg-green-500 transition-all duration-500 w-0"></div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-8">
+                        <span id="exercise-category" class="text-sm font-bold text-blue-500 uppercase tracking-wider bg-blue-50 px-3 py-1 rounded-full">Wiskunde</span>
+                        <div class="flex items-center gap-2 font-bold text-gray-600">
+                            Vraag <span id="exercise-current">1</span>/<span id="exercise-total">5</span>
+                        </div>
+                    </div>
+
+                    <div id="exercise-content" class="text-center">
+                        <h2 id="exercise-question" class="text-3xl sm:text-5xl font-extrabold text-gray-800 mb-8 py-4">Wat is 5 + 5?</h2>
+                        
+                        <!-- Input types will swap based on question type -->
+                        <div id="input-container-text" class="mb-8 hidden">
+                            <input type="text" id="exercise-input" class="w-full sm:w-2/3 mx-auto text-center text-3xl font-bold border-b-4 border-gray-300 focus:border-green-500 outline-none pb-2 text-gray-800 transition-colors" placeholder="Jouw antwoord" autocomplete="off">
+                        </div>
+
+                        <div id="input-container-mc" class="mb-8 hidden grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto">
+                            <!-- Buttons injected here -->
+                        </div>
+
+                        <!-- Feedback Area -->
+                        <div id="exercise-feedback" class="h-12 mb-4 font-bold text-xl rounded-xl flex items-center justify-center opacity-0 transition-opacity">
+                            <!-- Feedback injected here -->
+                        </div>
+
+                        <div class="flex items-center justify-center gap-4">
+                            <button id="btn-check" onclick="checkAnswer()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform transition hover:scale-105">
+                                Controleer
+                            </button>
+                            <!-- VERDER KNOP HIER NAAST GEPLAATST (verborgen tot nodig) -->
+                            <button id="btn-next" onclick="nextQuestion()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform transition hover:scale-105 hidden">
+                                Verder <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="exercise-complete" class="text-center hidden py-8">
+                        <div class="text-6xl text-yellow-400 mb-4 float"><i class="fa-solid fa-trophy"></i></div>
+                        <h2 class="text-4xl font-extrabold text-gray-800 mb-2">Geweldig gedaan!</h2>
+                        <p class="text-xl text-gray-600 mb-8">Je hebt <span id="earned-points" class="font-bold text-green-500">0</span> punten verdiend!</p>
+                        <button onclick="showScreen('dashboard-screen')" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg">
+                            Kies een nieuwe opdracht
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Avatar Builder Screen -->
+            <div id="avatar-screen" class="max-w-5xl mx-auto screen-view hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="showScreen('dashboard-screen')" class="text-gray-500 hover:text-gray-800 flex items-center gap-2 transition">
+                        <i class="fa-solid fa-arrow-left"></i> Terug
+                    </button>
+                    <div class="bg-yellow-100 text-yellow-700 px-6 py-2 rounded-full font-bold text-lg flex items-center gap-2 shadow-sm border border-yellow-200">
+                        <i class="fa-solid fa-star text-yellow-500"></i>
+                        <span id="shop-points">0</span> Punten
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-10 flex flex-col md:flex-row gap-10">
+                    <!-- Avatar Preview -->
+                    <div class="md:w-1/3 flex flex-col items-center border-r border-gray-100 pr-0 md:pr-10">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6">Jouw Avatar</h2>
+                        <div id="avatar-preview-container" class="w-64 h-64 bg-blue-50 rounded-full p-4 shadow-inner mb-6 relative flex items-center justify-center overflow-visible">
+                            <!-- SVG Injected Here -->
+                        </div>
+                        <p class="text-gray-500 text-center text-sm">Verdien punten met oefeningen om nieuwe items vrij te spelen!</p>
+                    </div>
+
+                    <!-- Shop Controls -->
+                    <div class="md:w-2/3">
+                        <div class="flex gap-4 mb-6 border-b border-gray-200 pb-2 overflow-x-auto">
+                            <button onclick="setAvatarTab('colors')" class="avatar-tab active font-bold text-blue-600 border-b-2 border-blue-600 pb-2 px-2 whitespace-nowrap">Kleur</button>
+                            <button onclick="setAvatarTab('eyes')" class="avatar-tab text-gray-500 hover:text-gray-800 pb-2 px-2 whitespace-nowrap">Ogen</button>
+                            <button onclick="setAvatarTab('mouth')" class="avatar-tab text-gray-500 hover:text-gray-800 pb-2 px-2 whitespace-nowrap">Mond</button>
+                            <button onclick="setAvatarTab('headwear')" class="avatar-tab text-gray-500 hover:text-gray-800 pb-2 px-2 whitespace-nowrap">Hoofddeksel</button>
+                        </div>
+
+                        <div id="avatar-options-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-4 max-h-[400px] overflow-y-auto pr-2">
+                            <!-- Items injected dynamically based on tab -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Homework Scanner Screen (Mock) -->
+            <div id="scanner-screen" class="max-w-2xl mx-auto screen-view hidden">
+                <button onclick="showScreen('dashboard-screen')" class="text-gray-500 hover:text-gray-800 mb-6 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Terug
+                </button>
+
+                <div class="bg-white rounded-3xl shadow-lg p-6 text-center overflow-hidden">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Huiswerk Scanner</h2>
+                    <p class="text-gray-500 mb-6">Scan je sommen of tekst om direct te oefenen of hulp te krijgen.</p>
+                    
+                    <div class="relative bg-gray-900 rounded-2xl w-full h-80 sm:h-96 flex flex-col items-center justify-center overflow-hidden shadow-inner border-4 border-gray-200">
+                        <!-- Camera mock feed -->
+                        <video id="camera-feed" class="absolute w-full h-full object-cover opacity-50" autoplay playsinline muted loop>
+                             <!-- No source, we will use navigator if allowed, else fallback -->
+                        </video>
+                        <div id="camera-overlay" class="absolute w-full h-full flex flex-col items-center justify-center pointer-events-none">
+                            <div class="border-2 border-white/50 w-3/4 h-3/4 rounded-xl relative">
+                                <div class="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-green-500"></div>
+                                <div class="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-green-500"></div>
+                                <div class="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-green-500"></div>
+                                <div class="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-green-500"></div>
+                            </div>
+                            <p class="text-white font-bold mt-4 animate-pulse"><i class="fa-solid fa-camera"></i> Richt camera op huiswerk</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex justify-center gap-4">
+                        <button onclick="simulateScan()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg text-lg flex items-center gap-2 transition">
+                            <div id="scan-icon"><i class="fa-solid fa-barcode"></i></div> Scan Nu
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Bottom Nav for Mobile (Optional extra aesthetic) -->
+        <nav class="sm:hidden fixed bottom-0 w-full bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border-t border-gray-100 flex justify-around p-3 z-20">
+            <button onclick="showScreen('dashboard-screen')" class="flex flex-col items-center text-green-500">
+                <i class="fa-solid fa-house text-xl mb-1"></i>
+                <span class="text-xs font-bold">Home</span>
+            </button>
+            <button onclick="showScreen('scanner-screen')" class="flex flex-col items-center text-gray-400 hover:text-blue-500">
+                <i class="fa-solid fa-camera text-xl mb-1"></i>
+                <span class="text-xs font-bold">Scan</span>
+            </button>
+            <button onclick="showScreen('avatar-screen')" class="flex flex-col items-center text-gray-400 hover:text-yellow-500">
+                <i class="fa-solid fa-face-smile text-xl mb-1"></i>
+                <span class="text-xs font-bold">Avatar</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- AUTHENTICATION SCREEN -->
+    <div id="auth-container" class="w-full h-full flex flex-col items-center justify-center p-4">
+        <div class="text-center mb-8 pop">
+            <div class="bg-green-500 text-white w-20 h-20 rounded-3xl mx-auto flex items-center justify-center mb-4 shadow-lg transform rotate-3">
+                <i class="fa-solid fa-graduation-cap text-4xl"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold text-green-600 tracking-tight">SlimLeren</h1>
+            <p class="text-gray-500 mt-2 font-bold text-lg">Leren was nog nooit zo leuk!</p>
+        </div>
+
+        <div class="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md relative overflow-hidden glass-panel pop" style="animation-delay: 0.1s;">
+            <!-- Login Form -->
+            <div id="login-form-wrapper">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Inloggen</h2>
+                <form id="login-form" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">E-mailadres</label>
+                        <input type="email" id="login-email" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="jouw@email.nl">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Wachtwoord</label>
+                        <input type="password" id="login-password" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-xl shadow-md transition mt-2">Inloggen</button>
+                </form>
+                <p class="text-center text-gray-500 mt-6 font-semibold">
+                    Nog geen account? <button onclick="toggleAuthMode()" class="text-blue-500 hover:underline">Maak er één aan!</button>
+                </p>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form-wrapper" class="hidden">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Nieuw Account</h2>
+                <form id="register-form" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Naam of Nickname</label>
+                        <input type="text" id="reg-name" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="Je naam">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Leeftijd <span class="text-sm font-normal text-gray-400">(Bepaalt de moeilijkheid)</span></label>
+                        <input type="number" id="reg-age" min="6" max="18" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="Bijv. 13">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">E-mailadres</label>
+                        <input type="email" id="reg-email" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="jouw@email.nl">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">Wachtwoord</label>
+                        <input type="password" id="reg-password" required minlength="6" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 focus:bg-white transition" placeholder="Minimaal 6 tekens">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-xl shadow-md transition mt-2">Maak account aan</button>
+                </form>
+                <p class="text-center text-gray-500 mt-6 font-semibold">
+                    Heb je al een account? <button onclick="toggleAuthMode()" class="text-green-500 hover:underline">Log in</button>
+                </p>
+            </div>
+            
+            <!-- Loading overlay -->
+            <div id="auth-loading" class="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center hidden z-10">
+                <i class="fa-solid fa-spinner fa-spin text-4xl text-green-500 mb-4"></i>
+                <p class="font-bold text-gray-600">Even geduld...</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase & Logic Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration injected via environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'slimleren-app';
+        let firebaseConfig = {};
+        try {
+            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+                // Dummy config fallback to prevent immediate crash if not in canvas
+                apiKey: "dummy", authDomain: "dummy", projectId: "dummy"
+            };
+        } catch(e) { console.error("Firebase config error", e); }
+
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch(e) {
+            console.warn("Firebase Init bypassed for local testing", e);
+        }
+
+        // Global State
+        window.globalState = {
+            user: null,
+            userData: {
+                name: 'Student',
+                age: 12,
+                points: 0,
+                avatar: { color: 'var(--c-body-1)', eyes: 'normal', mouth: 'smile', headwear: 'none' },
+                unlocked: ['var(--c-body-1)', 'normal', 'smile', 'none']
+            },
+            currentExercise: {
+                type: null, // math, nl
+                subType: null, // plus, min, spelling etc.
+                questions: [],
+                currentIndex: 0,
+                correctCount: 0
+            }
+        };
+
+        // DOM Elements for Auth
+        const authContainer = document.getElementById('auth-container');
+        const appContainer = document.getElementById('app-container');
+        const authLoading = document.getElementById('auth-loading');
+        
+        // Setup Auth Listeners
+        async function initializeAppAuth() {
+            if(!auth) return;
+            try {
+                let userCred;
+                // Gebruik de veilige Canvas Token of anoniem inloggen (vereist in deze omgeving)
+                if (typeof __initial_auth_token !== 'undefined') {
+                    userCred = await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    userCred = await signInAnonymously(auth);
+                }
+                window.globalState.user = userCred.user;
+                
+                // Controleer of de gebruiker al een profiel heeft
+                if(db) {
+                    const docRef = doc(db, 'artifacts', appId, 'users', userCred.user.uid);
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        window.globalState.userData = docSnap.data();
+                        document.getElementById('user-display-name').innerText = window.globalState.userData.name || 'Student';
+                        
+                        let lvl = "Basis";
+                        if(window.globalState.userData.age > 12) lvl = "Middelbaar Onderbouw";
+                        if(window.globalState.userData.age > 15) lvl = "Middelbaar Bovenbouw";
+                        document.getElementById('user-display-level').innerText = lvl;
+
+                        showApp();
+                    } else {
+                        // Geen profiel gevonden, toon registratie/login scherm
+                        showAuth();
+                    }
+                } else {
+                     showAuth();
+                }
+            } catch(e) {
+                console.error("Auth error", e);
+                showAuth();
+            }
+        }
+        
+        initializeAppAuth();
+
+        // UI Functions
+        window.showToast = (msg, isError = false) => {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.className = `fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] px-6 py-3 rounded-full shadow-lg transition-opacity duration-300 pointer-events-none font-bold ${isError ? 'bg-red-500 text-white' : 'bg-gray-800 text-white'}`;
+            t.classList.remove('hidden');
+            setTimeout(() => { t.style.opacity = '1'; }, 10);
+            setTimeout(() => { 
+                t.style.opacity = '0'; 
+                setTimeout(() => t.classList.add('hidden'), 300);
+            }, 3000);
+        };
+
+        function showApp() {
+            authContainer.classList.add('hidden');
+            appContainer.classList.remove('hidden');
+            updateDashboardUI();
+            renderAvatarPreview();
+            showScreen('dashboard-screen');
+        }
+
+        function showAuth() {
+            authContainer.classList.remove('hidden');
+            appContainer.classList.add('hidden');
+            authLoading.classList.add('hidden');
+        }
+
+        window.toggleAuthMode = () => {
+            document.getElementById('login-form-wrapper').classList.toggle('hidden');
+            document.getElementById('register-form-wrapper').classList.toggle('hidden');
+        };
+
+        window.showScreen = (screenId) => {
+            document.querySelectorAll('.screen-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            document.getElementById(screenId).classList.add('pop');
+            if(screenId === 'avatar-screen') {
+                renderShop();
+                renderAvatarPreview('avatar-preview-container', true);
+            }
+            if(screenId === 'scanner-screen') {
+                initMockCamera();
+            }
+        };
+
+        // Firebase Auth Methods
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            
+            authLoading.classList.remove('hidden');
+            
+            try {
+                if(auth) {
+                    // Log daadwerkelijk in met e-mail en wachtwoord
+                    try {
+                        const userCred = await signInWithEmailAndPassword(auth, email, pass);
+                        window.globalState.user = userCred.user;
+                    } catch (fbErr) {
+                        if (fbErr.code === 'auth/operation-not-allowed') {
+                            // Fallback voor testomgevingen waar e-mail login uit staat
+                            const mockAcc = JSON.parse(localStorage.getItem('slimleren_mock_' + email));
+                            if (mockAcc && mockAcc.pass === pass) {
+                                console.warn("Lokale fallback login succesvol.");
+                            } else {
+                                throw { code: 'auth/wrong-password' };
+                            }
+                        } else {
+                            throw fbErr;
+                        }
+                    }
+                    
+                    if(db) {
+                         const docRef = doc(db, 'artifacts', appId, 'users', window.globalState.user.uid);
+                         const docSnap = await getDoc(docRef);
+                         if(docSnap.exists()) {
+                             window.globalState.userData = docSnap.data();
+                             document.getElementById('user-display-name').innerText = window.globalState.userData.name || 'Student';
+                             
+                             let lvl = "Basis";
+                             if(window.globalState.userData.age > 12) lvl = "Middelbaar Onderbouw";
+                             if(window.globalState.userData.age > 15) lvl = "Middelbaar Bovenbouw";
+                             document.getElementById('user-display-level').innerText = lvl;
+                             
+                             authLoading.classList.add('hidden');
+                             showApp();
+                         } else {
+                             authLoading.classList.add('hidden');
+                             showToast("Account gevonden, maar geen profiel. Maak een nieuw account aan.", true);
+                             toggleAuthMode();
+                         }
+                    } else {
+                        authLoading.classList.add('hidden');
+                        showApp();
+                    }
+                }
+            } catch(err) {
+                authLoading.classList.add('hidden');
+                let msg = "Fout bij inloggen.";
+                if(err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+                     msg = "E-mail of wachtwoord is onjuist.";
+                }
+                showToast(msg, true);
+                console.error(err);
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const age = parseInt(document.getElementById('reg-age').value);
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-password').value;
+            
+            authLoading.classList.remove('hidden');
+            
+            try {
+                if(auth) {
+                    // Maak een nieuw, vast account aan met e-mail en wachtwoord
+                    try {
+                        const userCred = await createUserWithEmailAndPassword(auth, email, pass);
+                        window.globalState.user = userCred.user;
+                    } catch (fbErr) {
+                        if (fbErr.code === 'auth/operation-not-allowed') {
+                            console.warn("E-mail login staat uit in deze omgeving. Lokale fallback wordt gebruikt.");
+                            // Sla lokaal op om inloggen te simuleren
+                            localStorage.setItem('slimleren_mock_' + email, JSON.stringify({ 
+                                pass: pass, 
+                                uid: window.globalState.user ? window.globalState.user.uid : 'local_' + Date.now() 
+                            }));
+                        } else {
+                            throw fbErr;
+                        }
+                    }
+                    
+                    if(db) {
+                        const docRef = doc(db, 'artifacts', appId, 'users', window.globalState.user.uid);
+                        
+                        window.globalState.userData.age = age;
+                        window.globalState.userData.name = name; 
+                        
+                        await setDoc(docRef, window.globalState.userData);
+                    }
+                }
+                
+                document.getElementById('user-display-name').innerText = name;
+                let lvl = "Basis";
+                if(age > 12) lvl = "Middelbaar Onderbouw";
+                if(age > 15) lvl = "Middelbaar Bovenbouw";
+                document.getElementById('user-display-level').innerText = lvl;
+                
+                authLoading.classList.add('hidden');
+                showApp();
+                showToast("Account succesvol aangemaakt!");
+
+            } catch(err) {
+                authLoading.classList.add('hidden');
+                let msg = "Fout bij aanmaken account.";
+                if(err.code === 'auth/email-already-in-use') msg = "Dit e-mailadres wordt al gebruikt.";
+                if(err.code === 'auth/weak-password') msg = "Kies een sterker wachtwoord (minimaal 6 tekens).";
+                showToast(msg, true);
+                console.error(err);
+            }
+        });
+
+        window.logout = () => {
+            if(auth) signOut(auth);
+            showAuth();
+        }
+
+        // Data Management
+        async function fetchUserData(uid, fallbackName) {
+            if(!db) return;
+            const docRef = doc(db, 'artifacts', appId, 'users', uid);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                window.globalState.userData = docSnap.data();
+            } else {
+                // Recovery if deleted
+                window.globalState.userData.age = 12; // default
+                await setDoc(docRef, window.globalState.userData);
+            }
+            document.getElementById('user-display-name').innerText = fallbackName || 'Student';
+            
+            // Determine level based on age
+            let lvl = "Basis";
+            if(window.globalState.userData.age > 12) lvl = "Middelbaar Onderbouw";
+            if(window.globalState.userData.age > 15) lvl = "Middelbaar Bovenbouw";
+            document.getElementById('user-display-level').innerText = lvl;
+        }
+
+        async function saveUserData() {
+            if(!db || !window.globalState.user) return;
+            const docRef = doc(db, 'artifacts', appId, 'users', window.globalState.user.uid);
+            await updateDoc(docRef, window.globalState.userData);
+            updateDashboardUI();
+        }
+
+        function updateDashboardUI() {
+            const pts = window.globalState.userData.points;
+            document.getElementById('nav-points').innerText = pts;
+            document.getElementById('shop-points').innerText = pts;
+            renderAvatarPreview('dash-avatar-container');
+        }
+
+        /* --- EXERCISE GENERATOR --- */
+        window.startExercise = (type, subType) => {
+            const age = window.globalState.userData.age;
+            const questions = [];
+            const numQuestions = 5;
+
+            for(let i=0; i<numQuestions; i++) {
+                if(type === 'math') {
+                    questions.push(generateMathQuestion(subType, age));
+                } else if(type === 'nl') {
+                    questions.push(generateNlQuestion(subType, age));
+                }
+            }
+
+            window.globalState.currentExercise = {
+                type, subType, questions, currentIndex: 0, correctCount: 0
+            };
+
+            document.getElementById('exercise-category').innerText = (type === 'math' ? 'Wiskunde - ' : 'Nederlands - ') + subType.charAt(0).toUpperCase() + subType.slice(1);
+            document.getElementById('exercise-total').innerText = numQuestions;
+            
+            // Reset UI
+            document.getElementById('exercise-complete').classList.add('hidden');
+            document.getElementById('exercise-content').classList.remove('hidden');
+            document.getElementById('exercise-progress').style.width = '0%';
+            
+            renderQuestion();
+            showScreen('exercise-screen');
+        };
+
+        function generateMathQuestion(subType, age) {
+            let q = "", a = "", choices = null;
+            let maxNum = age < 12 ? 20 : (age < 15 ? 100 : 500);
+            
+            if(subType === 'plus') {
+                let n1 = Math.floor(Math.random() * maxNum) + 1;
+                let n2 = Math.floor(Math.random() * maxNum) + 1;
+                q = `${n1} + ${n2} =`;
+                a = (n1 + n2).toString();
+            } else if(subType === 'min') {
+                let n1 = Math.floor(Math.random() * maxNum) + maxNum; // ensure positive
+                let n2 = Math.floor(Math.random() * maxNum) + 1;
+                q = `${n1} - ${n2} =`;
+                a = (n1 - n2).toString();
+            } else if(subType === 'keer') {
+                let m = age < 12 ? 10 : (age < 15 ? 20 : 50);
+                let n1 = Math.floor(Math.random() * m) + 1;
+                let n2 = Math.floor(Math.random() * (age < 12 ? 10 : 20)) + 1;
+                q = `${n1} × ${n2} =`;
+                a = (n1 * n2).toString();
+            } else if(subType === 'breuken') {
+                // Fractions: Keep it playable with multiple choice
+                if(age < 13) {
+                    q = "Wat is de helft van 1/2?";
+                    a = "1/4";
+                    choices = ["1/4", "1", "2/4", "1/8"];
+                } else if(age < 15) {
+                    let d = [2,3,4,5][Math.floor(Math.random()*4)];
+                    q = `1/${d} + 1/${d} =`;
+                    a = `2/${d}`;
+                    choices = [`2/${d}`, `1/${d*2}`, `2/${d*2}`, `1/${d}`];
+                } else {
+                    q = "Vereenvoudig: 8/24";
+                    a = "1/3";
+                    choices = ["1/3", "1/4", "4/12", "1/8"];
+                }
+                // Shuffle choices
+                if(choices) choices = choices.sort(() => Math.random() - 0.5);
+            }
+            return { q, a, choices };
+        }
+
+        function generateNlQuestion(subType, age) {
+            let q = "", a = "", choices = [];
+            
+            if(subType === 'spelling') {
+                if(age < 12) {
+                    const wordPairs = [["hond", "hont"], ["paard", "paart"], ["vinden", "vinden"]];
+                    let pair = wordPairs[Math.floor(Math.random() * wordPairs.length)];
+                    q = `Kies het juiste woord: Een grote ... blaft.`;
+                    a = pair[0];
+                    choices = [pair[0], pair[1]];
+                } else if(age < 15) {
+                    const s = [
+                        {q: "Hij ... (worden) morgen vijftien.", a: "wordt", bad: "word"},
+                        {q: "Ik ... (vinden) dat leuk.", a: "vind", bad: "vindt"}
+                    ];
+                    let sel = s[Math.floor(Math.random()*s.length)];
+                    q = sel.q; a = sel.a; choices = [sel.a, sel.bad];
+                } else {
+                    const s = [
+                        {q: "De applicatie is zojuist ... (updaten)", a: "geüpdatet", bad: "geupdate"},
+                        {q: "Het ... (gebeuren) gisteren.", a: "gebeurde", bad: "gebeurt"}
+                    ];
+                    let sel = s[Math.floor(Math.random()*s.length)];
+                    q = sel.q; a = sel.a; choices = [sel.a, sel.bad].sort(()=>Math.random()-0.5);
+                }
+            } else if (subType === 'woordenschat') {
+                 if(age < 12) {
+                    q = "Wat betekent 'reusachtig'?"; a = "Heel groot"; choices = ["Heel groot", "Heel klein", "Lekker"];
+                } else if(age < 15) {
+                    q = "Wat betekent 'incognito'?"; a = "Onherkenbaar"; choices = ["Onherkenbaar", "Zonder geld", "Boos"];
+                } else {
+                    q = "Wat is een synoniem voor 'ambivalent'?"; a = "Tegenstrijdig"; choices = ["Tegenstrijdig", "Duidelijk", "Snel"];
+                }
+                choices = choices.sort(()=>Math.random()-0.5);
+            }
+            return { q, a, choices };
+        }
+
+        function renderQuestion() {
+            const ex = window.globalState.currentExercise;
+            const q = ex.questions[ex.currentIndex];
+            
+            document.getElementById('exercise-current').innerText = ex.currentIndex + 1;
+            document.getElementById('exercise-question').innerText = q.q;
+            
+            const textInputC = document.getElementById('input-container-text');
+            const mcInputC = document.getElementById('input-container-mc');
+            const feedback = document.getElementById('exercise-feedback');
+            const btnCheck = document.getElementById('btn-check');
+            const btnNext = document.getElementById('btn-next');
+            
+            feedback.style.opacity = '0';
+            feedback.className = "h-12 mb-4 font-bold text-xl rounded-xl flex items-center justify-center opacity-0 transition-opacity";
+            btnCheck.classList.remove('hidden');
+            btnNext.classList.add('hidden');
+            
+            if(q.choices) {
+                textInputC.classList.add('hidden');
+                mcInputC.classList.remove('hidden');
+                mcInputC.innerHTML = '';
+                q.choices.forEach(choice => {
+                    const b = document.createElement('button');
+                    b.className = "bg-gray-100 hover:bg-gray-200 border-2 border-transparent text-gray-800 font-bold py-4 px-6 rounded-xl transition text-lg choice-btn";
+                    b.innerText = choice;
+                    b.onclick = () => selectChoice(b);
+                    mcInputC.appendChild(b);
+                });
+                window.currentSelectedMC = null;
+            } else {
+                mcInputC.classList.add('hidden');
+                textInputC.classList.remove('hidden');
+                const inp = document.getElementById('exercise-input');
+                inp.value = '';
+                inp.disabled = false;
+                setTimeout(() => inp.focus(), 100);
+            }
+        }
+
+        window.selectChoice = (btn) => {
+            document.querySelectorAll('.choice-btn').forEach(b => {
+                b.classList.remove('border-blue-500', 'bg-blue-50');
+                b.classList.add('border-transparent', 'bg-gray-100');
+            });
+            btn.classList.add('border-blue-500', 'bg-blue-50');
+            btn.classList.remove('border-transparent', 'bg-gray-100');
+            window.currentSelectedMC = btn.innerText;
+        };
+
+        window.checkAnswer = () => {
+            const ex = window.globalState.currentExercise;
+            const q = ex.questions[ex.currentIndex];
+            let userAns = "";
+
+            if(q.choices) {
+                if(!window.currentSelectedMC) { showToast("Kies eerst een antwoord!"); return; }
+                userAns = window.currentSelectedMC;
+            } else {
+                userAns = document.getElementById('exercise-input').value.trim();
+                if(userAns === "") { showToast("Vul eerst een antwoord in!"); return; }
+            }
+
+            const isCorrect = (userAns.toLowerCase() === q.a.toLowerCase());
+            const feedback = document.getElementById('exercise-feedback');
+            const btnCheck = document.getElementById('btn-check');
+            const btnNext = document.getElementById('btn-next');
+
+            feedback.style.opacity = '1';
+            
+            if(isCorrect) {
+                ex.correctCount++;
+                feedback.innerHTML = `<i class="fa-solid fa-check-circle mr-2"></i> Helemaal goed!`;
+                feedback.className = "h-12 mb-4 font-bold text-xl rounded-xl flex items-center justify-center transition-opacity bg-green-100 text-green-700 pop";
+                fireConfetti();
+            } else {
+                feedback.innerHTML = `<i class="fa-solid fa-xmark-circle mr-2"></i> Oeps! Het was: ${q.a}`;
+                feedback.className = "h-12 mb-4 font-bold text-xl rounded-xl flex items-center justify-center transition-opacity bg-red-100 text-red-700 shake";
+            }
+
+            // Disable inputs
+            if(!q.choices) document.getElementById('exercise-input').disabled = true;
+            document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+            // Swap buttons
+            btnCheck.classList.add('hidden');
+            btnNext.classList.remove('hidden');
+            
+            // Progress bar update
+            let prog = ((ex.currentIndex + 1) / ex.questions.length) * 100;
+            document.getElementById('exercise-progress').style.width = prog + '%';
+        };
+
+        window.nextQuestion = () => {
+            const ex = window.globalState.currentExercise;
+            ex.currentIndex++;
+            if(ex.currentIndex >= ex.questions.length) {
+                finishExercise();
+            } else {
+                renderQuestion();
+            }
+        };
+
+        function finishExercise() {
+            const ex = window.globalState.currentExercise;
+            document.getElementById('exercise-content').classList.add('hidden');
+            const completeEl = document.getElementById('exercise-complete');
+            completeEl.classList.remove('hidden');
+            completeEl.classList.add('pop');
+            
+            // Calc points (minder punten per goed antwoord)
+            const ptsEarned = ex.correctCount * 2;
+            document.getElementById('earned-points').innerText = ptsEarned;
+            
+            if(ptsEarned > 0) {
+                window.globalState.userData.points += ptsEarned;
+                saveUserData();
+                fireConfetti(true); // lots of confetti
+            }
+        }
+
+
+        /* --- AVATAR BUILDER LOGIC --- */
+        
+        // Define shop items
+        const shopItems = {
+            colors: [
+                { id: 'var(--c-body-1)', name: 'Blauw', cost: 0, val: '#60A5FA' },
+                { id: 'var(--c-body-2)', name: 'Groen', cost: 0, val: '#34D399' },
+                { id: 'var(--c-body-3)', name: 'Geel', cost: 50, val: '#FBBF24' },
+                { id: 'var(--c-body-4)', name: 'Rood', cost: 100, val: '#F87171' },
+                { id: 'var(--c-body-5)', name: 'Paars', cost: 250, val: '#A78BFA' }
+            ],
+            eyes: [
+                { id: 'normal', name: 'Normaal', cost: 0, svg: '<circle cx="35" cy="45" r="4" fill="#1f2937"/><circle cx="65" cy="45" r="4" fill="#1f2937"/>' },
+                { id: 'happy', name: 'Blij', cost: 50, svg: '<path d="M30 45 Q35 40 40 45" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 45 Q65 40 70 45" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+                { id: 'glasses', name: 'Bril', cost: 150, svg: '<circle cx="35" cy="45" r="8" fill="white" stroke="#1f2937" stroke-width="2"/><circle cx="35" cy="45" r="2" fill="#1f2937"/><circle cx="65" cy="45" r="8" fill="white" stroke="#1f2937" stroke-width="2"/><circle cx="65" cy="45" r="2" fill="#1f2937"/><line x1="43" y1="45" x2="57" y2="45" stroke="#1f2937" stroke-width="2"/>' },
+                { id: 'stars', name: 'Sterren', cost: 300, svg: '<path d="M35 38 L37 43 L42 43 L38 46 L39 51 L35 48 L31 51 L32 46 L28 43 L33 43 Z" fill="#FBBF24"/><path d="M65 38 L67 43 L72 43 L68 46 L69 51 L65 48 L61 51 L62 46 L58 43 L63 43 Z" fill="#FBBF24"/>' }
+            ],
+            mouth: [
+                { id: 'smile', name: 'Glimlach', cost: 0, svg: '<path d="M40 65 Q50 75 60 65" stroke="#1f2937" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+                { id: 'laugh', name: 'Lachen', cost: 100, svg: '<path d="M40 65 Q50 80 60 65 Z" fill="#FCA5A5" stroke="#1f2937" stroke-width="2"/>' },
+                { id: 'ooh', name: 'Ooh', cost: 150, svg: '<circle cx="50" cy="70" r="5" fill="#1f2937"/>' }
+            ],
+            headwear: [
+                { id: 'none', name: 'Geen', cost: 0, svg: '' },
+                { id: 'cap', name: 'Pet', cost: 150, svg: '<path d="M20 35 C20 15 80 15 80 35 Z" fill="#EF4444"/><rect x="10" y="32" width="40" height="4" fill="#EF4444" rx="2"/>' },
+                { id: 'crown', name: 'Kroon', cost: 500, svg: '<path d="M25 25 L35 10 L50 20 L65 10 L75 25 L70 40 L30 40 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2"/>' },
+                { id: 'headphones', name: 'Koptelefoon', cost: 250, svg: '<path d="M25 50 A 25 25 0 0 1 75 50" fill="none" stroke="#374151" stroke-width="4"/><rect x="18" y="40" width="10" height="20" rx="5" fill="#3B82F6"/><rect x="72" y="40" width="10" height="20" rx="5" fill="#3B82F6"/>' }
+            ]
+        };
+
+        window.currentAvatarTab = 'colors';
+
+        window.setAvatarTab = (tab) => {
+            window.currentAvatarTab = tab;
+            document.querySelectorAll('.avatar-tab').forEach(el => {
+                el.classList.remove('active', 'font-bold', 'text-blue-600', 'border-b-2', 'border-blue-600');
+                el.classList.add('text-gray-500');
+            });
+            event.target.classList.remove('text-gray-500');
+            event.target.classList.add('active', 'font-bold', 'text-blue-600', 'border-b-2', 'border-blue-600');
+            renderShop();
+        };
+
+        function getAvatarSVG(config, isLarge = false) {
+            const sz = isLarge ? "w-full h-full" : "w-full h-full";
+            
+            // Build the components
+            const bodyColorObj = shopItems.colors.find(c => c.id === config.color) || shopItems.colors[0];
+            const bodyColor = bodyColorObj.val;
+            
+            const eyesObj = shopItems.eyes.find(e => e.id === config.eyes) || shopItems.eyes[0];
+            const mouthObj = shopItems.mouth.find(m => m.id === config.mouth) || shopItems.mouth[0];
+            const hwObj = shopItems.headwear.find(h => h.id === config.headwear) || shopItems.headwear[0];
+
+            return `
+            <svg viewBox="0 0 100 100" class="${sz} avatar-svg drop-shadow-md">
+                <!-- Body -->
+                <rect x="25" y="20" width="50" height="60" rx="20" fill="${bodyColor}" stroke="rgba(0,0,0,0.1)" stroke-width="2"/>
+                
+                <!-- Headwear layer (behind/top) -->
+                ${hwObj.svg}
+
+                <!-- Eyes -->
+                ${eyesObj.svg}
+
+                <!-- Mouth -->
+                ${mouthObj.svg}
+                
+                <!-- Highlight -->
+                <ellipse cx="40" cy="30" rx="8" ry="4" fill="white" opacity="0.3" transform="rotate(-20 40 30)"/>
+            </svg>`;
+        }
+
+        window.renderAvatarPreview = (containerId = 'avatar-preview-container', isLarge = false) => {
+            const el = document.getElementById(containerId);
+            if(el) {
+                el.innerHTML = getAvatarSVG(window.globalState.userData.avatar, isLarge);
+            }
+        };
+
+        function renderShop() {
+            const grid = document.getElementById('avatar-options-grid');
+            grid.innerHTML = '';
+            const items = shopItems[window.currentAvatarTab];
+            const uData = window.globalState.userData;
+
+            items.forEach(item => {
+                const isUnlocked = uData.unlocked.includes(item.id);
+                const isEquipped = uData.avatar[window.currentAvatarTab === 'colors' ? 'color' : window.currentAvatarTab] === item.id;
+                
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer transition border-2 ${isEquipped ? 'border-blue-500 bg-blue-50' : 'border-gray-100 bg-white hover:border-blue-200'}`;
+                
+                // Minimal preview based on type
+                let visual = '';
+                if(window.currentAvatarTab === 'colors') {
+                    visual = `<div class="w-10 h-10 rounded-full shadow-inner mb-2" style="background-color: ${item.val}"></div>`;
+                } else {
+                    visual = `<div class="w-12 h-12 flex items-center justify-center mb-2"><svg viewBox="0 0 100 100" class="w-full h-full">${item.svg}</svg></div>`;
+                }
+
+                let btnHtml = '';
+                if(isUnlocked) {
+                    btnHtml = isEquipped ? `<span class="text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-full">Uitgerust</span>` 
+                                         : `<span class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-full hover:bg-gray-200">Kiezen</span>`;
+                    card.onclick = () => equipItem(window.currentAvatarTab, item.id);
+                } else {
+                    btnHtml = `<span class="text-xs font-bold text-yellow-600 bg-yellow-100 px-2 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-lock text-[10px]"></i> ${item.cost}</span>`;
+                    card.onclick = () => buyItem(window.currentAvatarTab, item.id, item.cost);
+                }
+
+                card.innerHTML = `
+                    ${visual}
+                    <div class="font-bold text-gray-700 text-sm mb-1">${item.name}</div>
+                    ${btnHtml}
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        window.equipItem = (category, id) => {
+            const key = category === 'colors' ? 'color' : category;
+            window.globalState.userData.avatar[key] = id;
+            saveUserData();
+            renderShop();
+            renderAvatarPreview('avatar-preview-container', true);
+            renderAvatarPreview('dash-avatar-container');
+        };
+
+        window.buyItem = (category, id, cost) => {
+            if(window.globalState.userData.points >= cost) {
+                window.globalState.userData.points -= cost;
+                window.globalState.userData.unlocked.push(id);
+                equipItem(category, id); // Auto equip on buy
+                fireConfetti();
+                showToast("Nieuw item ontgrendeld!");
+            } else {
+                showToast("Niet genoeg punten! Speel meer oefeningen.", true);
+                
+                // Shake effect on points display
+                const p = document.querySelector('.bg-yellow-100');
+                p.classList.remove('shake');
+                void p.offsetWidth; // trigger reflow
+                p.classList.add('shake');
+            }
+        };
+
+        /* --- MOCK SCANNER LOGIC --- */
+        let stream = null;
+        async function initMockCamera() {
+            const video = document.getElementById('camera-feed');
+            try {
+                if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                    video.srcObject = stream;
+                    video.classList.remove('opacity-50');
+                }
+            } catch(e) {
+                console.log("Camera access denied or unavailable, using mock bg");
+                // Just use the dark background as mock
+            }
+        }
+        
+        // Stop stream when leaving screen
+        const originalShowScreen = window.showScreen;
+        window.showScreen = (id) => {
+            if(id !== 'scanner-screen' && stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            originalShowScreen(id);
+        };
+
+        window.simulateScan = () => {
+            const icon = document.getElementById('scan-icon');
+            icon.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+            setTimeout(() => {
+                icon.innerHTML = `<i class="fa-solid fa-barcode"></i>`;
+                // Fake result
+                showToast("Scan gelukt! Som gevonden: 12 x 8");
+                setTimeout(() => {
+                    // Start a specific exercise based on mock scan
+                    window.globalState.currentExercise = {
+                        type: 'math', subType: 'keer', correctCount: 0, currentIndex: 0,
+                        questions: [{ q: "12 × 8 =", a: "96", choices: null }]
+                    };
+                    document.getElementById('exercise-category').innerText = "Wiskunde - Gescand";
+                    document.getElementById('exercise-total').innerText = 1;
+                    document.getElementById('exercise-complete').classList.add('hidden');
+                    document.getElementById('exercise-content').classList.remove('hidden');
+                    document.getElementById('exercise-progress').style.width = '0%';
+                    renderQuestion();
+                    showScreen('exercise-screen');
+                }, 1500);
+            }, 2000);
+        };
+
+        /* --- CONFETTI ANIMATION (Lightweight) --- */
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti(massive = false) {
+            const count = massive ? 150 : 50;
+            const colors = ['#34D399', '#60A5FA', '#FBBF24', '#F87171', '#A78BFA'];
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2 + 100,
+                    r: Math.random() * 6 + 2,
+                    dx: Math.random() * 20 - 10,
+                    dy: Math.random() * -20 - 5,
+                    c: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05,
+                    tiltAngle: 0
+                });
+            }
+            if(particles.length === count) requestAnimationFrame(updateConfetti); // Start loop if it was empty
+        }
+
+        function updateConfetti() {
+            if(particles.length === 0) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                p.dy += 0.5; // gravity
+                p.y += p.dy;
+                p.x += p.dx;
+
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.c;
+                ctx.moveTo(p.x + p.tilt + p.r, p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                ctx.stroke();
+
+                if (p.y > canvas.height) particles.splice(i, 1);
+            });
+            requestAnimationFrame(updateConfetti);
+        }
+
+    </script>
+</body>
+</html>
